@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chiquipong</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Fullscreen live 3D arena -->
+  <div id="threeMount" class="viewport-3d"></div>
+
+  <!-- MAIN MENU OVERLAY -->
+  <div id="lobbyView" class="menu-layer">
+    <div class="menu-shell">
+      <div class="menu-nav-col">
+        <header class="brand-header">
+          <div class="brand-kicker">
+            <span id="connDot" class="conn-dot"></span>
+            <span id="connStatus">CONECTANDO</span>
+            <span id="pingBadge" class="ping-tag hidden">--ms</span>
+          </div>
+          <h1 class="brand-title">CHIQUI<span class="brand-accent">PONG</span></h1>
+        </header>
+
+        <div id="lobbyError" class="menu-error hidden"></div>
+
+        <nav class="menu-list" aria-label="Menú principal">
+          <button class="menu-item active" data-panel="bot">Jugar vs Bot</button>
+          <button class="menu-item" data-panel="create">1v1 P2P</button>
+          <button class="menu-item" data-panel="tournament">Torneo Playoffs</button>
+          <button class="menu-item" data-panel="join">Unirse a sala</button>
+          <button class="menu-item" data-panel="options">Opciones</button>
+        </nav>
+
+        <div class="menu-bottom-bar">
+          <button id="menuControlsBtn" class="ghost-link">Controles</button>
+        </div>
+      </div>
+
+      <div class="menu-panel-col">
+        <!-- Panel: VS BOT -->
+        <section id="panelBot" class="subpanel">
+          <div class="field-group">
+            <label for="playerNameBot">Jugador</label>
+            <input id="playerNameBot" class="text-input js-player-name" type="text" maxlength="16" placeholder="PLAYER_1" autocomplete="off" />
+          </div>
+
+          <div class="field-group">
+            <label>Dificultad</label>
+            <div class="seg-group" id="botDiffGroup">
+              <button type="button" class="seg-btn" data-val="easy">Fácil</button>
+              <button type="button" class="seg-btn active" data-val="medium">Medio</button>
+              <button type="button" class="seg-btn" data-val="hard">Difícil</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Sets</label>
+            <div class="seg-group" id="botSetsGroup">
+              <button type="button" class="seg-btn" data-val="1">1</button>
+              <button type="button" class="seg-btn active" data-val="3">3</button>
+              <button type="button" class="seg-btn" data-val="5">5</button>
+            </div>
+          </div>
+
+          <button id="playBotBtn" class="primary-btn">Jugar</button>
+        </section>
+
+        <!-- Panel: CREATE 1V1 P2P -->
+        <section id="panelCreate" class="subpanel hidden">
+          <div class="field-group">
+            <label for="playerNameCreate">Jugador</label>
+            <input id="playerNameCreate" class="text-input js-player-name" type="text" maxlength="16" placeholder="PLAYER_1" autocomplete="off" />
+          </div>
+
+          <div class="field-group">
+            <label>Sets</label>
+            <div class="seg-group" id="pvpSetsGroup">
+              <button type="button" class="seg-btn" data-val="1">1</button>
+              <button type="button" class="seg-btn active" data-val="3">3</button>
+              <button type="button" class="seg-btn" data-val="5">5</button>
+            </div>
+          </div>
+
+          <button id="createRoomBtn" class="primary-btn">Crear sala P2P</button>
+
+          <details class="manual-p2p-box">
+            <summary>P2P directo sin servidor (manual)</summary>
+            <div class="manual-p2p-body">
+              <div class="manual-p2p-row">
+                <button type="button" id="manualHostBtn" class="secondary-btn small-btn">Crear código oferta</button>
+                <button type="button" id="manualJoinBtn" class="secondary-btn small-btn">Pegar oferta</button>
+              </div>
+              <textarea id="manualSdpOut" class="sdp-area hidden" readonly placeholder="Tu código P2P aparecerá aquí..."></textarea>
+              <textarea id="manualSdpIn" class="sdp-area hidden" placeholder="Pegá aquí el código P2P de tu amigo..."></textarea>
+              <button type="button" id="manualApplyBtn" class="primary-btn small-btn hidden">Conectar</button>
+            </div>
+          </details>
+        </section>
+
+        <!-- Panel: TOURNAMENT PLAYOFFS -->
+        <section id="panelTournament" class="subpanel hidden">
+          <div class="field-group">
+            <label for="playerNameTourney">Jugador</label>
+            <input id="playerNameTourney" class="text-input js-player-name" type="text" maxlength="16" placeholder="PLAYER_1" autocomplete="off" />
+          </div>
+
+          <div class="field-group">
+            <label>Cuadro (Playoffs)</label>
+            <div class="seg-group" id="tourneySizeGroup">
+              <button type="button" class="seg-btn active" data-val="4">4 Jugadores</button>
+              <button type="button" class="seg-btn" data-val="8">8 Jugadores</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Sets por partido</label>
+            <div class="seg-group" id="tourneySetsGroup">
+              <button type="button" class="seg-btn active" data-val="1">1</button>
+              <button type="button" class="seg-btn" data-val="3">3</button>
+              <button type="button" class="seg-btn" data-val="5">5</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Rellenar vacíos con Bots</label>
+            <div class="seg-group" id="tourneyBotsGroup">
+              <button type="button" class="seg-btn active" data-val="on">Sí (Bots)</button>
+              <button type="button" class="seg-btn" data-val="off">No (BYE)</button>
+            </div>
+          </div>
+
+          <div class="field-group" id="tourneyDiffField">
+            <label>Dificultad de Bots</label>
+            <div class="seg-group" id="tourneyDiffGroup">
+              <button type="button" class="seg-btn" data-val="easy">Fácil</button>
+              <button type="button" class="seg-btn active" data-val="medium">Medio</button>
+              <button type="button" class="seg-btn" data-val="hard">Difícil</button>
+            </div>
+          </div>
+
+          <button id="createTourneyBtn" class="primary-btn">Crear Torneo P2P</button>
+        </section>
+
+        <!-- Panel: JOIN BY CODE -->
+        <section id="panelJoin" class="subpanel hidden">
+          <div class="field-group">
+            <label for="playerNameJoin">Jugador</label>
+            <input id="playerNameJoin" class="text-input js-player-name" type="text" maxlength="16" placeholder="PLAYER_1" autocomplete="off" />
+          </div>
+
+          <div class="field-group">
+            <label for="roomCodeInput">Código</label>
+            <input id="roomCodeInput" class="text-input code-input" type="text" maxlength="4" placeholder="A7K2" autocomplete="off" />
+          </div>
+
+          <button id="joinRoomBtn" class="primary-btn">Entrar</button>
+        </section>
+
+        <!-- Panel: OPTIONS -->
+        <section id="panelOptions" class="subpanel hidden">
+          <div class="opt-row">
+            <span>Sonido</span>
+            <button type="button" class="opt-toggle js-sfx-toggle">ON</button>
+          </div>
+          <div class="opt-row">
+            <span>Trainer</span>
+            <button type="button" class="opt-toggle js-trainer-toggle">ON</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME MINIMAL BROADCAST HUD -->
+  <div id="gameView" class="game-hud-layer hidden">
+    <!-- Top Row -->
+    <div class="hud-top">
+      <div class="scorebug-wrap">
+        <div class="score-block">
+          <div class="sb-side left">
+            <span class="serve-pip hidden" id="serve0" title="Saque"></span>
+            <span class="sb-name" id="nameLeft">P1</span>
+            <span class="sb-you hidden" id="youLeft">TÚ</span>
+            <span class="sb-sets" id="setsLeft">0</span>
+            <span class="sb-pts" id="scoreLeft">00</span>
+          </div>
+          <div class="sb-sep">:</div>
+          <div class="sb-side right">
+            <span class="sb-pts" id="scoreRight">00</span>
+            <span class="sb-sets" id="setsRight">0</span>
+            <span class="sb-you hidden" id="youRight">TÚ</span>
+            <span class="sb-name" id="nameRight">P2</span>
+            <span class="serve-pip hidden" id="serve1" title="Saque"></span>
+          </div>
+        </div>
+        <div id="calloutBadge" class="callout-pill hidden">DEUCE</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="telemetry-strip">
+          <span class="tele-item"><strong id="speedLabel">0</strong> <small>KM/H</small></span>
+          <span class="tele-div"></span>
+          <span class="tele-item"><small>RALLY</small> <strong id="rallyLabel">0</strong></span>
+        </div>
+        <div id="roomInfo" class="room-chip hidden">
+          <span id="p2pBadge" class="p2p-pill hidden">P2P</span>
+          <span>SALA <strong id="roomCodeLabel">----</strong></span>
+          <button id="copyLinkBtn" class="chip-btn" title="Copiar enlace">COPIAR</button>
+        </div>
+        <div id="tourneyHudChip" class="room-chip hidden">
+          <span id="spectatorTag" class="spec-pill hidden">ESPECTADOR</span>
+          <button id="openBracketBtn" class="chip-btn">CUADRO</button>
+        </div>
+        <button id="pauseBtn" class="hud-menu-btn" title="ESC">MENÚ</button>
+      </div>
+    </div>
+
+    <!-- Center Callouts -->
+    <div id="statusBanner" class="status-strip hidden"></div>
+    <div id="timingToast" class="timing-pop hidden">PERFECTO</div>
+
+    <!-- Floating Pure-Visual Player Trainer (zero text clutter during rallies) -->
+    <div id="fifaTrainer" class="fifa-trainer hidden" aria-hidden="true">
+      <div id="trainerBadge" class="ft-badge hidden"></div>
+      <div id="trainerTiming" class="ft-timing hidden">
+        <div class="ft-bar">
+          <div class="ft-sweet"></div>
+          <div id="trainerBarFill" class="ft-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom HUD (strictly pointer-events: none so it never blocks clicks!) -->
+    <div class="hud-bottom">
+      <div class="meter-card focus-panel">
+        <div class="meter-head">
+          <span class="meter-label">FOCUS</span>
+          <kbd id="focusKey" class="focus-key">SHIFT</kbd>
+        </div>
+        <div class="bar-track">
+          <div class="bar-tick" style="left: 50%"></div>
+          <div id="focusFill" class="bar-fill focus-fill"></div>
+        </div>
+      </div>
+
+      <div class="meter-card swing-panel">
+        <div class="shot-bar">
+          <span class="shot-chip active" data-shot="topspin"><kbd>IZQ</kbd> Topspin</span>
+          <span class="shot-chip" data-shot="backspin"><kbd>DER</kbd> Cortada</span>
+          <span class="shot-chip" data-shot="side"><kbd>Q/E</kbd> Efecto</span>
+          <span class="shot-chip" data-shot="drop"><kbd>C</kbd> Dejada</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-sweet-zone"></div>
+          <div id="chargeFill" class="bar-fill charge-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Waiting for Opponent Modal -->
+    <div id="waitingOverlay" class="modal-backdrop hidden">
+      <div class="game-modal">
+        <div class="modal-title" id="waitingTitle">Esperando oponente</div>
+        <div class="modal-code" id="waitingCode">----</div>
+        <div class="modal-actions">
+          <button id="waitingCopyBtn" class="primary-btn">Copiar enlace</button>
+          <button id="waitingLeaveBtn" class="secondary-btn">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal (ESC) -->
+    <div id="pauseOverlay" class="modal-backdrop hidden">
+      <div class="game-modal pause-modal">
+        <div class="modal-title">Pausa</div>
+
+        <div class="pause-options">
+          <div class="opt-row">
+            <span>Sonido</span>
+            <button type="button" class="opt-toggle js-sfx-toggle">ON</button>
+          </div>
+          <div class="opt-row">
+            <span>Trainer <kbd>T</kbd></span>
+            <button type="button" class="opt-toggle js-trainer-toggle">ON</button>
+          </div>
+        </div>
+
+        <div class="modal-actions stack">
+          <button id="resumeBtn" class="primary-btn">Reanudar</button>
+          <button id="pauseControlsBtn" class="secondary-btn">Controles</button>
+          <button id="leaveBtn" class="secondary-btn danger">Salir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match End Modal -->
+    <div id="endOverlay" class="modal-backdrop hidden">
+      <div class="game-modal">
+        <div class="modal-title" id="endTitle">Fin del partido</div>
+        <div class="modal-score" id="endSets">2 - 0</div>
+        <p class="modal-note center" id="endLastSet">Último set: 11 - 7</p>
+        <div class="stats-table" id="endStats"></div>
+        <p class="modal-note center hidden" id="rematchHint"></p>
+        <div class="modal-actions">
+          <button id="rematchBtn" class="primary-btn">Revancha</button>
+          <button id="backLobbyBtn" class="secondary-btn">Menú</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOURNAMENT PLAYOFFS OVERLAY -->
+  <div id="tournamentOverlay" class="modal-backdrop hidden">
+    <div class="tourney-modal">
+      <div class="tourney-header">
+        <div class="tourney-title-wrap">
+          <span class="p2p-pill" id="tourneyNetBadge">P2P</span>
+          <div>
+            <div class="tourney-title">PLAYOFFS <span id="tourneyCodeLabel" class="tourney-code">----</span></div>
+            <div class="tourney-sub" id="tourneySubtitle">Esperando jugadores...</div>
+          </div>
+        </div>
+        <div class="tourney-head-actions">
+          <button id="tourneyCopyBtn" class="chip-btn">COPIAR ENLACE</button>
+          <button id="tourneyClosePeekBtn" class="secondary-btn small-btn hidden">Volver al partido</button>
+          <button id="tourneyLeaveBtn" class="secondary-btn small-btn danger">Salir</button>
+        </div>
+      </div>
+
+      <!-- Lobby view (before playoffs start) -->
+      <div id="tourneyLobbyBody" class="tourney-lobby-body">
+        <div class="tourney-roster-head">
+          <span>Participantes (<strong id="tourneyCount">1</strong>/<strong id="tourneyMax">4</strong>)</span>
+          <span id="tourneyRulesLabel" class="tourney-rules">Bo1 · Bots: Medio</span>
+        </div>
+        <div id="tourneyRoster" class="tourney-roster"></div>
+        <div class="tourney-lobby-footer">
+          <p id="tourneyWaitHint" class="modal-note">Compartí el código o enlace con tus amigos. Podés iniciar en cualquier momento.</p>
+          <button id="startTourneyBtn" class="primary-btn">Iniciar Playoffs</button>
+        </div>
+      </div>
+
+      <!-- Active / Finished Bracket View -->
+      <div id="tourneyBracketBody" class="tourney-bracket-body hidden">
+        <div id="tourneyChampionBanner" class="champion-banner hidden"></div>
+        <div id="tourneyNextBanner" class="next-match-banner hidden"></div>
+        <div id="tourneyBracketGrid" class="bracket-grid"></div>
+        <div class="tourney-bracket-footer">
+          <button id="tourneyRestartBtn" class="primary-btn hidden">Nuevo Torneo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Controls Modal -->
+  <div id="helpOverlay" class="modal-backdrop hidden">
+    <div class="game-modal help-modal">
+      <div class="modal-title">Controles</div>
+      <div class="controls-grid">
+        <div class="ctrl-row"><span class="ctrl-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Mover (y dar dirección)</span></div>
+        <div class="ctrl-row"><span class="ctrl-keys"><kbd>CLIC IZQ</kbd> / <kbd>ESPACIO</kbd></span><span>Topspin (mantener y soltar)</span></div>
+        <div class="ctrl-row"><span class="ctrl-keys"><kbd>CLIC DER</kbd></span><span>Cortada</span></div>
+        <div class="ctrl-row"><span class="ctrl-keys"><kbd>Q</kbd> / <kbd>E</kbd></span><span>Efecto lateral</span></div>
+        <div class="ctrl-row"><span class="ctrl-keys"><kbd>C</kbd> / <kbd>CTRL</kbd></span><span>Dejada</span></div>
+        <div class="ctrl-row"><span class="ctrl-keys"><kbd>SHIFT</kbd> / <kbd>F</kbd></span><span>Focus Shot</span></div>
+        <div class="ctrl-row"><span class="ctrl-keys"><kbd>T</kbd> · <kbd>ESC</kbd></span><span>Trainer · Pausa</span></div>
+      </div>
+      <div class="modal-actions">
+        <button id="closeHelpBtn" class="primary-btn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="client.js"></script>
+</body>
+</html>
